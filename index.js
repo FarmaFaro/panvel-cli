@@ -92,4 +92,4 @@ export function createCatalog(request) {
   return {search,product,stores};
 }
 
-export {quotePreparedCart,pickupOptions,login} from './pickup.js';
+export {quotePreparedCart,pickupOptions,login,prepareCart} from './pickup.js';

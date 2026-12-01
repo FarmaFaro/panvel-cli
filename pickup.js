@@ -17,10 +17,20 @@ async function openProfile(){
 export async function login(){
   const context=await openProfile();
   try{
-    const page=await context.newPage();
+    const page=context.pages()[0] ?? await context.newPage();
     await page.goto(site+'/panvel/login/entrar?aposLogin=checkout%2Fcesta',{waitUntil:'domcontentloaded'});
-    console.error('Faça login na janela do Chrome. A sessão é mantida no perfil local da CLI.');
-    await page.waitForURL(cart,{timeout:180000});
+    console.error('Entre no Chrome da CLI. Para entrar por e-mail, use RECEBER CÓDIGO DE ACESSO e siga as etapas no site.');
+    await page.waitForURL(url=>url.origin===site && url.pathname===new URL(cart).pathname,{timeout:0});
+  }finally{await context.close();}
+}
+
+export async function prepareCart(){
+  const context=await openProfile();
+  try{
+    const page=context.pages()[0] ?? await context.newPage();
+    await page.goto(cart,{waitUntil:'domcontentloaded'});
+    console.error('Prepare a cesta no site e feche esta aba ao terminar.');
+    if(!page.isClosed()) await page.waitForEvent('close',{timeout:0});
   }finally{await context.close();}
 }
 
@@ -50,13 +60,28 @@ export function pickupOptions(stores){
   });
 }
 
+const amount=value=>Number.isFinite(value) && value>=0 ? value : null;
+
+export function quotePrices(lines,totals={}){
+  return {
+    currency:'BRL',
+    source:'cart_delivery',
+    lines:lines.map(item=>({
+      panvelCode:String(item.panvelCode),quantity:item.quantity,name:item.productName??null,
+      seller:item.soldBy??null,originalUnitPrice:amount(item.originalPrice),
+      promotionalUnitPrice:amount(item.discount?.dealPrice),lineTotal:amount(item.total)
+    })),
+    originalSubtotal:amount(totals?.subtotal),discounts:amount(totals?.discounts),total:amount(totals?.total)
+  };
+}
+
 // Reading an existing basket is safe even if quoting fails halfway. Requiring
 // an exact match also prevents attributing another basket's stores to this SKU.
 export async function quotePreparedCart(requested,{storeId}={}){
   quantities(requested);
   const context=await openProfile();
   try{
-    const page=await context.newPage();
+    const page=context.pages()[0] ?? await context.newPage();
     const deliveries=page.waitForResponse(urlMatches('/api/v3/cart/delivery'),{timeout:25000}).catch(()=>null);
     await page.goto(shipping,{waitUntil:'domcontentloaded'});
     const response=await deliveries;
@@ -68,6 +93,9 @@ export async function quotePreparedCart(requested,{storeId}={}){
     const {stores}=await result.json();
     if(!Array.isArray(stores))throw new Error('Resposta de retirada inválida.');
     const options=pickupOptions(stores).filter(s=>storeId===undefined||String(s.id)===String(storeId));
-    return {retailer:'Panvel',scope:'authenticated_cart',items:requested,options};
+    const location=new URL(result.url()).searchParams;
+    return {retailer:'Panvel',scope:'authenticated_cart',
+      origin:{state:location.get('state'),city:location.get('city')},
+      items:requested,prices:quotePrices(groups[0].items,data.cartTotals),options};
   }finally{await context.close();}
 }

@@ -2,7 +2,7 @@
 import {parseArgs} from 'node:util';
 import {openPanvel,stateCode} from './index.js';
 
-import {login,quotePreparedCart} from './pickup.js';
+import {login,prepareCart,quotePreparedCart} from './pickup.js';
 
 const usage = [
   'panvel search <termo> --uf UF [--page N --limit N]',
@@ -10,7 +10,7 @@ const usage = [
   'panvel info <panvelCode> --uf UF',
   'panvel compare <termo> --uf UF [--page N --limit N]',
   'panvel stores --uf UF --city "Cidade"',
-  'panvel login', 'panvel stock <SKU> [--min-qty N] [--store ID]',
+  'panvel login', 'panvel cart', 'panvel stock <SKU> [--min-qty N] [--store ID]',
   'panvel plan <SKU> ... [--quantity A=N] [--store ID]',
   'Opções: --json, --headless, --help'
 ].join('\n');
@@ -21,6 +21,7 @@ async function main([command,...args]) {
     json:{type:'boolean'},headless:{type:'boolean'},uf:{type:'string'},city:{type:'string'},page:{type:'string'},limit:{type:'string'},'min-qty':{type:'string'},quantity:{type:'string',multiple:true},store:{type:'string'}
   }});
   if(command==='login'){await login();return 0;}
+  if(command==='cart'){await prepareCart();return 0;}
   if(command==='stock'||command==='plan'){
     if(!positionals.length || command==='stock' && positionals.length!==1) throw new TypeError(usage);
     const items=positionals.map(panvelCode=>({panvelCode,quantity:Number(values['min-qty']??1)}));
@@ -32,7 +33,16 @@ async function main([command,...args]) {
     }
     const result=await quotePreparedCart(items,{storeId:values.store});
     if(values.json) console.log(JSON.stringify(result));
-    else console.table(result.options.map(o=>({id:o.id,loja:o.name,retirada:o.promise})));
+    else {
+      const brl=value=>value===null?'a confirmar':value.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+      console.log([result.origin.city,result.origin.state].filter(Boolean).join(' / '));
+      for(const row of result.prices.lines){
+        console.log(row.quantity+' × '+(row.name??row.panvelCode)+' · SKU '+row.panvelCode+' · '+brl(row.lineTotal));
+      }
+      console.log('Total informado no checkout: '+brl(result.prices.total));
+      if(result.options.length) console.table(result.options.map(o=>({id:o.id,loja:o.name,retirada:o.promise})));
+      else console.log('O checkout não ofereceu retirada para esta seleção.');
+    }
     return result.options.length?0:3;
   }
   if(!['search','compare','product','info','stores'].includes(command) || (command==='stores'?!values.city:!positionals.length)) throw new TypeError(usage);
