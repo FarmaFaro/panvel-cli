@@ -1,0 +1,24 @@
+{
+  "name": "panvel-cli",
+  "version": "0.1.0",
+  "description": "Consulta de catálogo regional e filiais Panvel com o Chrome",
+  "type": "module",
+  "bin": {
+    "panvel": "./cli.js"
+  },
+  "exports": "./index.js",
+  "files": [
+    "cli.js",
+    "index.js"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "playwright-core": "1.65.2"
+  }
+}

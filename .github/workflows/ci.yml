@@ -1,0 +1,21 @@
+name: Package
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - name: Install tarball and verify public entry points
+        run: |
+          archive=$(npm pack --silent)
+          archive="$PWD/$archive"
+          cd "$(mktemp -d)"
+          npm init -y >/dev/null
+          npm install "$archive"
+          ./node_modules/.bin/panvel --help
+          node --input-type=module -e "import {openPanvel} from 'panvel-cli'; if(typeof openPanvel !== 'function') process.exit(1)"
