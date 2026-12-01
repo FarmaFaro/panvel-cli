@@ -1,4 +1,5 @@
 import {chromium} from 'playwright-core';
+import {medicationQueries} from './medications.js';
 
 const origin = 'https://www.panvel.com';
 const states = new Set('AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' '));
@@ -73,7 +74,7 @@ export function createCatalog(request) {
       if(item.panvelCode==null) throw new Error('Produto sem panvelCode.');
       if(!unique.has(item.panvelCode)) unique.set(item.panvelCode,item);
     }
-    return {retailer:'Panvel',uf,page,totalPages:data.totalPages,totalItems:data.totalItems,items:[...unique.values()]};
+    return {retailer:'Panvel',uf,page,matchEvidence:'retailer_search',totalPages:data.totalPages,totalItems:data.totalItems,items:[...unique.values()]};
   }
   async function product(sku,{uf}={}) {
     if(!/^\d+$/.test(sku)) throw new TypeError('panvelCode deve ser numérico.');
@@ -89,7 +90,15 @@ export function createCatalog(request) {
     if(!Array.isArray(data?.subsidiaries)) throw new Error('Resposta inesperada do diretório.');
     return data.subsidiaries;
   }
-  return {search,product,stores};
+  async function cities(){
+    const data=await request('/api/v3/subsidiary/state/cities',{});
+    if(!Array.isArray(data) || !data.length || !data.every(group=>states.has(group.state) && Array.isArray(group.cities))) throw new Error('Lista de municípios inválida.');
+    return data;
+  }
+  const catalog={search,product,stores,cities};
+  return {...catalog,...medicationQueries(catalog)};
 }
 
 export {quotePreparedCart,pickupOptions,login,prepareCart} from './pickup.js';
+export {nearbyStores,storeDirectory} from './directory.js';
+export {resolveOrigin} from './geo.js';

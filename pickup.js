@@ -2,6 +2,7 @@ import {chromium} from 'playwright-core';
 import {mkdir} from 'node:fs/promises';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
+import {rankPickupOptions,sameCity} from './directory.js';
 
 const site='https://www.panvel.com';
 const cart=site+'/panvel/checkout/cesta';
@@ -77,8 +78,10 @@ export function quotePrices(lines,totals={}){
 
 // Reading an existing basket is safe even if quoting fails halfway. Requiring
 // an exact match also prevents attributing another basket's stores to this SKU.
-export async function quotePreparedCart(requested,{storeId}={}){
+export async function quotePreparedCart(requested,{storeId,origin,limit}={}){
   quantities(requested);
+  if(limit!==undefined && (!Number.isSafeInteger(limit)||limit<1))throw new TypeError('Informe um limite positivo.');
+  if(storeId==='nearest' && !origin?.coordinates)throw new TypeError('A filial mais próxima requer coordenadas ou um CEP geocodificado.');
   const context=await openProfile();
   try{
     const page=context.pages()[0] ?? await context.newPage();
@@ -92,10 +95,18 @@ export async function quotePreparedCart(requested,{storeId}={}){
     const [result]=await Promise.all([page.waitForResponse(urlMatches('/api/v1/cart/pickup'),{timeout:25000}),page.getByRole('button',{name:/Retirada em Loja/i}).click()]);
     const {stores}=await result.json();
     if(!Array.isArray(stores))throw new Error('Resposta de retirada inválida.');
-    const options=pickupOptions(stores).filter(s=>storeId===undefined||String(s.id)===String(storeId));
     const location=new URL(result.url()).searchParams;
+    const checkoutOrigin={state:location.get('state'),city:location.get('city')};
+    if(origin?.city && (!sameCity(origin.city,checkoutOrigin.city)||origin.state!==checkoutOrigin.state))throw new Error('O município do CEP difere da localidade selecionada no checkout. Confira o endereço em panvel cart.');
+    let options=pickupOptions(stores);
+    const ranked=origin?await rankPickupOptions(options,origin):null;
+    if(ranked)options=ranked.items;
+    if(storeId==='nearest')options=options.filter(s=>s.distanceKm!==null).slice(0,1);
+    else if(storeId!==undefined)options=options.filter(s=>String(s.id)===String(storeId));
+    if(limit!==undefined)options=options.slice(0,limit);
     return {retailer:'Panvel',scope:'authenticated_cart',
-      origin:{state:location.get('state'),city:location.get('city')},
+      origin:checkoutOrigin,
+      ...(ranked && {ranking:{origin,scope:ranked.scope,distanceMethod:ranked.distanceMethod,total:ranked.total,withDistance:ranked.withDistance,snapshotAt:ranked.snapshotAt}}),
       items:requested,prices:quotePrices(groups[0].items,data.cartTotals),options};
   }finally{await context.close();}
 }

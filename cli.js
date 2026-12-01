@@ -1,27 +1,47 @@
 #!/usr/bin/env node
 import {parseArgs} from 'node:util';
-import {openPanvel,stateCode} from './index.js';
+import {openPanvel,stateCode,nearbyStores,resolveOrigin} from './index.js';
 
 import {login,prepareCart,quotePreparedCart} from './pickup.js';
 
 const usage = [
   'panvel search <termo> --uf UF [--page N --limit N]',
   'panvel product <panvelCode> ... --uf UF',
-  'panvel info <panvelCode> --uf UF',
-  'panvel compare <termo> --uf UF [--page N --limit N]',
+  'panvel info <panvelCode ou termo> --uf UF [--brazil]',
+  'panvel compare <panvelCode ou termo> --uf UF [--brand-only] [--page N --limit N]',
   'panvel stores --uf UF --city "Cidade"',
+  'panvel stores (--cep CEP | --lat LAT --lon LON | --store ID) [--limit N]',
   'panvel login', 'panvel cart', 'panvel stock <SKU> [--min-qty N] [--store ID]',
   'panvel plan <SKU> ... [--quantity A=N] [--store ID]',
+  'Stock e plan: [--cep CEP | --lat LAT --lon LON] [--limit N] [--store ID|nearest]',
   'Opções: --json, --headless, --help'
 ].join('\n');
 
 async function main([command,...args]) {
   if(command==='--help'||args.includes('--help')) {console.log(usage);return 0;}
-  const {values, positionals} = parseArgs({args,allowPositionals:true,options:{
-    json:{type:'boolean'},headless:{type:'boolean'},uf:{type:'string'},city:{type:'string'},page:{type:'string'},limit:{type:'string'},'min-qty':{type:'string'},quantity:{type:'string',multiple:true},store:{type:'string'}
+  const input=[];
+  for(let i=0;i<args.length;i++){
+    if(['--lat','--lon'].includes(args[i]) && /^-\d/.test(args[i+1]))input.push(args[i]+'='+args[++i]);
+    else input.push(args[i]);
+  }
+  const {values, positionals} = parseArgs({args:input,allowPositionals:true,options:{
+    json:{type:'boolean'},headless:{type:'boolean'},uf:{type:'string'},city:{type:'string'},page:{type:'string'},limit:{type:'string'},'min-qty':{type:'string'},quantity:{type:'string',multiple:true},store:{type:'string'},cep:{type:'string'},lat:{type:'string'},lon:{type:'string'},brazil:{type:'boolean'},'brand-only':{type:'boolean'}
   }});
   if(command==='login'){await login();return 0;}
   if(command==='cart'){await prepareCart();return 0;}
+  const origin=await resolveOrigin(values);
+  if(command==='stores' && (origin || values.store)){
+    if(values.uf || values.city)throw new TypeError('Escolha a origem da ordenação ou o filtro por município.');
+    if(values.store==='nearest' && !origin?.coordinates)throw new TypeError('Informe um CEP geocodificado ou as coordenadas.');
+    const data=await nearbyStores(origin,{limit:values.store==='nearest'?1:Number(values.limit??10),storeId:values.store==='nearest'?undefined:values.store});
+    if(values.json)console.log(JSON.stringify(data));
+    else{
+      console.log('Diretório Panvel de '+data.snapshotAt.slice(0,10)+' · '+data.directoryTotal+' filiais cadastradas.');
+      if(origin && !origin.coordinates)console.log('CEP sem coordenadas. Exibindo as lojas do município.');
+      console.table(data.items.map(s=>({id:s.subsidiaryId,loja:s.friendlyName,cidade:s.address.city,uf:s.address.uf,rua:s.address.streetName,número:s.address.number,km:s.distanceKm?.toFixed(3)??'—'})));
+    }
+    return data.items.length?0:3;
+  }
   if(command==='stock'||command==='plan'){
     if(!positionals.length || command==='stock' && positionals.length!==1) throw new TypeError(usage);
     const items=positionals.map(panvelCode=>({panvelCode,quantity:Number(values['min-qty']??1)}));
@@ -31,7 +51,7 @@ async function main([command,...args]) {
       if(!item) throw new TypeError('Use --quantity A=N, B=N, etc.');
       item.quantity=Number(match[2]);
     }
-    const result=await quotePreparedCart(items,{storeId:values.store});
+    const result=await quotePreparedCart(items,{storeId:values.store,origin,limit:values.limit===undefined?undefined:Number(values.limit)});
     if(values.json) console.log(JSON.stringify(result));
     else {
       const brl=value=>value===null?'a confirmar':value.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -40,32 +60,41 @@ async function main([command,...args]) {
         console.log(row.quantity+' × '+(row.name??row.panvelCode)+' · SKU '+row.panvelCode+' · '+brl(row.lineTotal));
       }
       console.log('Total informado no checkout: '+brl(result.prices.total));
-      if(result.options.length) console.table(result.options.map(o=>({id:o.id,loja:o.name,retirada:o.promise})));
+      if(result.ranking)console.log('Distância em linha reta entre as opções de retirada cotadas · '+result.ranking.withDistance+' de '+result.ranking.total+' localizadas.');
+      if(result.options.length) console.table(result.options.map(o=>({id:o.id,loja:o.name,retirada:o.promise,...(result.ranking && {km:o.distanceKm?.toFixed(3)??'—'})})));
       else console.log('O checkout não ofereceu retirada para esta seleção.');
     }
     return result.options.length?0:3;
   }
   if(!['search','compare','product','info','stores'].includes(command) || (command==='stores'?!values.city:!positionals.length)) throw new TypeError(usage);
-  const options={uf:stateCode(values.uf),page:Number(values.page??1),limit:Number(values.limit??24)};
+  const options={uf:stateCode(values.uf),page:Number(values.page??1),limit:Number(values.limit??(command==='info'?8:24))};
   const client=await openPanvel({headless:values.headless});
   try {
     let result,rows;
     if(command==='stores') result=rows=await client.stores({...options,city:values.city});
-    else if(command==='product'||command==='info'){
+    else if(command==='info'){
+      result=await client.info([positionals.join(' ')],{...options,brazil:values.brazil});
+      if(values.json)console.log(JSON.stringify(result));else console.dir(result,{depth:null});
+      return result.results[0].status==='source_failed'?2:result.results[0].status==='matches'?0:3;
+    }else if(command==='compare'){
+      result=await client.compare(positionals.join(' '),{...options,includeGenerics:!values['brand-only']});
+      if(values.json)console.log(JSON.stringify(result));
+      else{
+        console.log(result.status==='choose_reference'?'Escolha o SKU da apresentação para comparar.':result.status);
+        if(result.missingFields?.length)console.log('Campos a confirmar: '+result.missingFields.join(', '));
+        console.table((result.candidates??result.products??[]).map(p=>({sku:p.sku,nome:p.name,EAN:p.gtin,preço:p.currentPrice})));
+      }
+      return result.status==='matches'?0:result.status==='source_failed'?2:3;
+    }else if(command==='product'){
       rows=[];
       for(const sku of positionals) rows.push(await client.product(sku,options));
       result=rows;
     }else{
       result=await client.search(positionals.join(' '),options);
       rows=result.items;
-      if(command==='compare'){
-        result.equivalence='unverified';
-        rows.sort((a,b)=>(a.price?.dealPrice??a.price?.originalPrice??Infinity)-(b.price?.dealPrice??b.price?.originalPrice??Infinity));
-      }
     }
     if(values.json) console.log(JSON.stringify(result));
     else if(command==='stores') console.table(rows.map(s=>({id:s.subsidiaryId,loja:s.friendlyName,rua:s.address?.streetName,numero:s.address?.number,abre:s.openingTime,fecha:s.closeTime})));
-    else if(command==='info') console.dir(result,{depth:null});
     else console.table(rows.filter(Boolean).map(p=>({sku:p.panvelCode,nome:p.name,normal:p.originalPrice??p.price?.originalPrice,oferta:p.discount?.dealPrice??p.price?.dealPrice,quantidadePromocional:p.price?.pack?.quantity,precoDoPacote:p.price?.pack?.dealPrice})));
     return rows.length && rows.every(Boolean)?0:3;
   }finally{await client.close();}
