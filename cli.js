@@ -2,20 +2,39 @@
 import {parseArgs} from 'node:util';
 import {openPanvel,stateCode} from './index.js';
 
+import {login,quotePreparedCart} from './pickup.js';
+
 const usage = [
   'panvel search <termo> --uf UF [--page N --limit N]',
   'panvel product <panvelCode> ... --uf UF',
   'panvel info <panvelCode> --uf UF',
   'panvel compare <termo> --uf UF [--page N --limit N]',
   'panvel stores --uf UF --city "Cidade"',
+  'panvel login', 'panvel stock <SKU> [--min-qty N] [--store ID]',
+  'panvel plan <SKU> ... [--quantity A=N] [--store ID]',
   'Opções: --json, --headless, --help'
 ].join('\n');
 
 async function main([command,...args]) {
   if(command==='--help'||args.includes('--help')) {console.log(usage);return 0;}
   const {values, positionals} = parseArgs({args,allowPositionals:true,options:{
-    json:{type:'boolean'},headless:{type:'boolean'},uf:{type:'string'},city:{type:'string'},page:{type:'string'},limit:{type:'string'}
+    json:{type:'boolean'},headless:{type:'boolean'},uf:{type:'string'},city:{type:'string'},page:{type:'string'},limit:{type:'string'},'min-qty':{type:'string'},quantity:{type:'string',multiple:true},store:{type:'string'}
   }});
+  if(command==='login'){await login();return 0;}
+  if(command==='stock'||command==='plan'){
+    if(!positionals.length || command==='stock' && positionals.length!==1) throw new TypeError(usage);
+    const items=positionals.map(panvelCode=>({panvelCode,quantity:Number(values['min-qty']??1)}));
+    for(const line of values.quantity??[]){
+      const match=/^([A-Z])=(\d+)$/.exec(line);
+      const item=match && items[match[1].charCodeAt(0)-65];
+      if(!item) throw new TypeError('Use --quantity A=N, B=N, etc.');
+      item.quantity=Number(match[2]);
+    }
+    const result=await quotePreparedCart(items,{storeId:values.store});
+    if(values.json) console.log(JSON.stringify(result));
+    else console.table(result.options.map(o=>({id:o.id,loja:o.name,retirada:o.promise})));
+    return result.options.length?0:3;
+  }
   if(!['search','compare','product','info','stores'].includes(command) || (command==='stores'?!values.city:!positionals.length)) throw new TypeError(usage);
   const options={uf:stateCode(values.uf),page:Number(values.page??1),limit:Number(values.limit??24)};
   const client=await openPanvel({headless:values.headless});

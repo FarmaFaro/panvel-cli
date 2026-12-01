@@ -1,0 +1,73 @@
+import {chromium} from 'playwright-core';
+import {mkdir} from 'node:fs/promises';
+import {homedir} from 'node:os';
+import {join} from 'node:path';
+
+const site='https://www.panvel.com';
+const cart=site+'/panvel/checkout/cesta';
+const shipping=site+'/panvel/checkout/entrega';
+const directory=()=>process.env.PANVEL_PROFILE || join(homedir(),'.panvel-cli','chrome');
+const urlMatches=path=>response=>new URL(response.url()).origin===site && new URL(response.url()).pathname===path && response.ok();
+
+async function openProfile(){
+  await mkdir(directory(),{recursive:true,mode:0o700});
+  return chromium.launchPersistentContext(directory(),{channel:'chrome',headless:false});
+}
+
+export async function login(){
+  const context=await openProfile();
+  try{
+    const page=await context.newPage();
+    await page.goto(site+'/panvel/login/entrar?aposLogin=checkout%2Fcesta',{waitUntil:'domcontentloaded'});
+    console.error('Faça login na janela do Chrome. A sessão é mantida no perfil local da CLI.');
+    await page.waitForURL(cart,{timeout:180000});
+  }finally{await context.close();}
+}
+
+function quantities(items){
+  const counts=new Map();
+  for(const item of items){
+    const sku=String(item.panvelCode);
+    if(!/^\d+$/.test(sku)||!Number.isSafeInteger(item.quantity)||item.quantity<1)throw new TypeError('SKU ou quantidade inválidos.');
+    counts.set(sku,(counts.get(sku)??0)+item.quantity);
+  }
+  return counts;
+}
+
+export function matchesCart(items,requested){
+  const observed=quantities(items),wanted=quantities(requested);
+  return wanted.size>0 && wanted.size===observed.size && [...wanted].every(([id,n])=>observed.get(id)===n);
+}
+
+export function pickupOptions(stores){
+  return stores.map(store=>{
+    const text=String(store.description??'').trim();
+    const immediate=/retire a partir de \d+ minutos após a confirmação do pagamento/i.test(text);
+    const scheduled=/retire .*\(\d{2}\/\d{2}\).*a partir das? \d{1,2}:\d{2}/i.test(text);
+    return {id:store.subsidiaryCode,name:store.friendlyName,address:store.address,isOpen:store.isOpen,
+      timing:scheduled?'scheduled':immediate && !store.stockDeviation?'after_payment':'unconfirmed',
+      promise:text || null,deadline:store.deadline??null,branchQuantity:null};
+  });
+}
+
+// Reading an existing basket is safe even if quoting fails halfway. Requiring
+// an exact match also prevents attributing another basket's stores to this SKU.
+export async function quotePreparedCart(requested,{storeId}={}){
+  quantities(requested);
+  const context=await openProfile();
+  try{
+    const page=await context.newPage();
+    const deliveries=page.waitForResponse(urlMatches('/api/v3/cart/delivery'),{timeout:25000}).catch(()=>null);
+    await page.goto(shipping,{waitUntil:'domcontentloaded'});
+    const response=await deliveries;
+    if(!response)throw new Error('Expedição indisponível. Entre com panvel login, confira o endereço e prepare a cesta no perfil da CLI.');
+    const data=await response.json(),groups=data.deliveryOptions;
+    if(!Array.isArray(groups)||groups.length!==1||!Array.isArray(groups[0].items))throw new Error('Expedição dividida ou cesta sem itens confirmados.');
+    if(!matchesCart(groups[0].items,requested))throw new Error('A composição da cesta difere dos SKUs e quantidades solicitados.');
+    const [result]=await Promise.all([page.waitForResponse(urlMatches('/api/v1/cart/pickup'),{timeout:25000}),page.getByRole('button',{name:/Retirada em Loja/i}).click()]);
+    const {stores}=await result.json();
+    if(!Array.isArray(stores))throw new Error('Resposta de retirada inválida.');
+    const options=pickupOptions(stores).filter(s=>storeId===undefined||String(s.id)===String(storeId));
+    return {retailer:'Panvel',scope:'authenticated_cart',items:requested,options};
+  }finally{await context.close();}
+}

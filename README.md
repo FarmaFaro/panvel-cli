@@ -18,3 +18,12 @@ Compare ordena candidatos pelo preço regional da unidade; descontos condicionai
     finally { await api.close(); }
 
 Execute npm test para testes offline. Para repetir os testes reais, execute os exemplos acima. Em Porto Alegre, em 01/12/2026, a busca por paracetamol reportou 216 itens e o diretório retornou 121 lojas. O catálogo do SKU 612980 informou preço original de R$ 40,18. Esses valores variam.
+
+## Retirada autenticada
+
+Use `panvel login` e entre no Chrome dedicado. O perfil fica em ~/.panvel-cli/chrome ou no caminho definido por PANVEL_PROFILE. Prepare o endereço e a cesta nesse perfil. Para reabrir o perfil manualmente, inicie o Chrome com --user-data-dir apontando para o mesmo diretório e feche a janela antes de executar a CLI.
+
+    panvel stock 612980 --min-qty 2
+    panvel plan 612980 12345 --quantity A=2 --json
+
+O segundo SKU é ilustrativo. Informe os códigos e as quantidades exatas da cesta preparada. A CLI abre a expedição, confere todas as linhas e só então consulta as opções de retirada. Uma cesta diferente ou dividida impede a cotação. O comando preserva o carrinho e usa o endereço selecionado no checkout. O prazo vem da descrição publicada por filial, que pode indicar uma data futura mesmo com deadline de 30 minutos. Saldo físico permanece desconhecido.

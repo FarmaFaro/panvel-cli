@@ -14,3 +14,15 @@ test('rejects a mismatching SKU and an invalid UF',async()=>{
   const api=createCatalog(async()=>({panvelCode:'123'}));
   await assert.rejects(api.product('321',{uf:'SP'}),/divergente/);
 });
+
+import {matchesCart,pickupOptions} from './pickup.js';
+test('quote requires an exact match including quantities and unexpected lines',()=>{
+  const a={panvelCode:15,quantity:2}, b={panvelCode:16,quantity:1};
+  assert.equal(matchesCart([a,b],[b,a]),true);
+  assert.equal(matchesCart([a,b],[a]),false);
+  assert.equal(matchesCart([a],[{...a,quantity:1}]),false);
+});
+test('a future store date takes priority over a 30 minute deadline',()=>{
+  const [result]=pickupOptions([{subsidiaryCode:31,description:'Retire sábado (05/12) a partir das 19:00',deadline:{time:30,unit:'MINUTES'}}]);
+  assert.equal(result.timing,'scheduled');assert.equal(result.branchQuantity,null);
+});

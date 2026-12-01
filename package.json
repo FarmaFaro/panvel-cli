@@ -1,7 +1,7 @@
 {
   "name": "panvel-cli",
   "version": "0.1.0",
-  "description": "Consulta de catálogo regional e filiais Panvel com o Chrome",
+  "description": "Consulta de cat\u00e1logo regional e filiais Panvel com o Chrome",
   "type": "module",
   "bin": {
     "panvel": "./cli.js"
@@ -9,7 +9,8 @@
   "exports": "./index.js",
   "files": [
     "cli.js",
-    "index.js"
+    "index.js",
+    "pickup.js"
   ],
   "license": "MIT",
   "engines": {
