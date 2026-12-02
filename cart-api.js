@@ -3,9 +3,14 @@ const cartPath = '/api/v1/cart';
 
 // Only the storefront's current session makes requests. No credentials are
 // extracted from Chrome or passed to Node.
-async function authenticatedCartId(page) {
-  await page.goto(site + '/panvel/checkout/cesta', { waitUntil: 'domcontentloaded' });
+async function openStorePage(page, path) {
+  const response = await page.goto(site + path, { waitUntil: 'domcontentloaded' });
   if (new URL(page.url()).origin !== site) throw new Error('Origem inesperada no checkout.');
+  if (!response?.ok()) throw new Error('A Panvel não abriu ' + path + ' (HTTP ' + (response?.status() ?? 'desconhecido') + ').');
+}
+
+async function authenticatedCartId(page) {
+  await openStorePage(page, '/panvel/checkout/cesta');
   return page.evaluate(() => {
     const ids = new Set();
     function visit(value) {
@@ -31,8 +36,7 @@ export async function cartClient(page) {
   let bootstrap = await authenticatedCartId(page);
   if (!bootstrap) {
     // A fresh Chrome process may reach SSR before the storefront refreshes the account session.
-    await page.goto(site + '/panvel/', { waitUntil: 'domcontentloaded' });
-    if (new URL(page.url()).origin !== site) throw new Error('Origem inesperada na loja.');
+    await openStorePage(page, '/panvel/');
     const signedIn = await page
       .getByRole('button', { name: /olá/i })
       .waitFor({ timeout: 8000 })

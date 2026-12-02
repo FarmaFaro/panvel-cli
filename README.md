@@ -53,6 +53,22 @@ A opção `--min-qty N` continua aceita e cota exatamente N unidades. A resposta
 
 Por padrão, com CEP, a CLI consulta o município e a UF resolvidos pela BrasilAPI. Com latitude e longitude, usa o município da filial georreferenciada mais próxima no diretório. O checkout recebe o município e a UF. A CLI ordena as opções devolvidas para esse município pela distância à origem. Perto de uma divisa, uma loja de outro município pode ficar mais perto. Se o CEP vier sem coordenadas, a consulta ainda pode listar retiradas por município. `--store nearest` precisa de uma origem georreferenciada. `--store ID` filtra as opções que o checkout ofereceu para a quantidade solicitada.
 
+### Servidor Linux sem desktop
+
+A CLI usa Playwright com Google Chrome. No Ubuntu x86-64 com Node.js 22+, instale a CLI e o Chrome. Para consultas automáticas, use o Xvfb como tela virtual. O servidor executa o navegador sem abrir janelas no computador do operador.
+
+    npm install -g github:FarmaFaro/panvel-cli
+    sudo apt-get install -y xvfb xauth
+    npx --yes --package playwright-core@1.65.2 playwright-core install --with-deps chrome
+
+Na primeira autenticação ou quando a sessão expirar, abra uma conexão SSH com encaminhamento X11 (`ssh -X usuario@servidor`) e execute `panvel login`. Essa etapa usa o servidor X local do operador (por exemplo, XQuartz no macOS) e exige que o SSH do servidor permita encaminhamento X11. O perfil fica no servidor. Use o mesmo usuário Linux e o mesmo `PANVEL_PROFILE` no login e nas consultas. Execute uma cotação por vez por perfil.
+
+Depois, em um terminal SSH comum ou em um serviço:
+
+    xvfb-run -a panvel stock 612980 --quantity 2 --cep "$CEP" --radius-km 50 --json
+
+O modo nativo `--headless` da CLI se aplica ao catálogo. Em um teste do checkout com o mesmo perfil, a página respondeu HTTP 200 ao Chrome com tela e HTTP 403 ao Chrome headless nativo. A consulta de retirada usa o navegador com tela, que pode ser virtual no Linux. A suíte de CI exercita o perfil persistente e a leitura da cesta com Chrome em Xvfb e uma sessão simulada. [Execução em Linux com Xvfb no Playwright](https://playwright.dev/docs/ci#running-headed)
+
 ### Retirada por raio
 
 Em `stock`, `--radius-km` aceita uma distância positiva em quilômetros. A CLI identifica os municípios com pelo menos uma filial georreferenciada dentro do círculo no diretório semanal. Em uma única cesta e sessão do Chrome, consulta cada município listado pelo checkout para o SKU e a quantidade pedidos. Usa as coordenadas da filial retornadas pelo checkout e recorre às do diretório se faltarem. Uma filial nova oferecida pelo checkout de um município consultado também pode entrar no resultado.
