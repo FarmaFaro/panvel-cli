@@ -26,6 +26,8 @@ export async function login(){
     await page.goto(site+'/panvel/login/entrar?aposLogin=checkout%2Fcesta',{waitUntil:'domcontentloaded'});
     console.error('Entre no Chrome da CLI. Para entrar por e-mail, use RECEBER CÓDIGO DE ACESSO e siga as etapas no site.');
     await page.waitForURL(url=>url.origin===site && url.pathname===new URL(cart).pathname,{timeout:0});
+    const api=await cartClient(page);
+    await api.read();
   }finally{await context.close();}
 }
 

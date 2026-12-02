@@ -36,7 +36,7 @@ export async function cartClient(page) {
   let bootstrap = await authenticatedCartId(page);
   if (!bootstrap) {
     // A fresh Chrome process may reach SSR before the storefront refreshes the account session.
-    await openStorePage(page, '/panvel/');
+    await openStorePage(page, '/');
     const signedIn = await page
       .getByRole('button', { name: /olá/i })
       .waitFor({ timeout: 8000 })

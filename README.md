@@ -41,7 +41,7 @@ Execute npm test para testes offline. Para repetir os testes reais, execute os e
 
 ## Retirada por SKU e quantidade
 
-Faça login uma vez com `panvel login`. O site aceita código por e-mail ou senha com verificação. A CLI reutiliza a sessão no perfil `~/.panvel-cli/chrome` (configurável com `PANVEL_PROFILE`). Para consultar uma retirada, basta informar o produto, a quantidade e a origem.
+Faça login com `panvel login`. O site aceita código por e-mail ou senha com verificação. O comando confirma o login lendo a cesta autenticada. A CLI reutiliza a sessão no perfil `~/.panvel-cli/chrome` (configurável com `PANVEL_PROFILE`). Para consultar uma retirada, basta informar o produto, a quantidade e a origem.
 
     panvel stock 612980 --quantity 2 --cep "$CEP" --limit 5
     panvel stock 612980 --quantity 2 --cep "$CEP" --radius-km 50
