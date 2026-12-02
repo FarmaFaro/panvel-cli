@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {municipalitiesWithinRadius,nearbyStores,rankPickupOptions,sameCity,storeDirectory} from './directory.js';
 
 import {cartClient} from './cart-api.js';
-import {lockedCart,transact} from './cart-transaction.js';
+import {lockedCart,recoverCheckpoint,transact} from './cart-transaction.js';
 import {point} from './geo.js';
 
 const site='https://www.panvel.com';
@@ -144,7 +144,16 @@ function validateFilters({limit,storeId,origin}){
   if(storeId==='nearest' && !origin?.coordinates)throw new TypeError('A filial mais próxima requer coordenadas ou um CEP geocodificado.');
 }
 
-export async function quoteStock(input,{quantity=1,origin,storeId,limit,radiusKm}={}){
+// Reopen the real profile to check persistence, including recovery after a killed process.
+export async function basketCheckpoint(expected){
+  const context=await openProfile();
+  try{
+    const api=await cartClient(await context.newPage());
+    return await lockedCart((await api.read()).id,store=>recoverCheckpoint(api,store,expected));
+  }finally{await context.close();}
+}
+
+export async function quoteStock(input,{quantity=1,origin,storeId,limit,radiusKm,expectedCart}={}){
   const sku=String(input);
   if(!/^[1-9]\d*$/.test(sku)||!Number.isSafeInteger(Number(sku))||!Number.isSafeInteger(quantity)||quantity<1)
     throw new TypeError('Informe um SKU numérico e uma quantidade inteira positiva.');
@@ -188,7 +197,7 @@ export async function quoteStock(input,{quantity=1,origin,storeId,limit,radiusKm
         ...(radiusKm!==undefined && {municipalities:coverage}),
         status:!listed?'pickup_city_not_listed':result.ranking.total?'quoted':'no_pickup',
         prices:quotePrices(lines,delivery.cartTotals),...result};
-    },store));
+    },store,expectedCart));
     return {...result,cartRestored:true};
   }finally{await context.close();}
 }

@@ -97,19 +97,32 @@ async function restore(api, journal, store) {
   }
   if (failure) throw failure;
   const restored = signature(await api.read()) === journal.before;
-  await store.clear();
   if (!restored)
     throw new Error('A conferência da cesta original divergiu em itens, seleção, vendedor ou valores.');
+  await store.clear();
+}
+
+export async function recoverCheckpoint(api, store, expected) {
+  const cart = await api.read();
+  const identity = digest(cart.id);
+  if (expected && expected.identity !== identity) throw new Error('A identidade da cesta mudou.');
+  const previous = await store.load();
+  if (previous) await restore(api, previous, store);
+  const fingerprint = signature(previous ? await api.read() : cart);
+  if (expected && expected.fingerprint !== fingerprint) throw new Error('A cesta divergiu da conferência registrada.');
+  return {identity, fingerprint};
 }
 
 // The caller holds the cart lock. Persist intent before sending each request,
 // including when a connection might fail after the server commits the write.
-export async function transact(api, sku, quantity, offer, quote, store) {
+export async function transact(api, sku, quantity, offer, quote, store, expectedCart) {
   const previous = await store.load();
   if (previous) {
     await restore(api, previous, store);
   }
   const start = await api.read();
+  if (expectedCart && (digest(start.id) !== expectedCart.identity || signature(start) !== expectedCart.fingerprint))
+    throw new Error('A cesta foi editada antes da cotação.');
   if (
     start.items.some(
       (i) =>
