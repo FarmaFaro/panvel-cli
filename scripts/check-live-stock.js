@@ -10,6 +10,7 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     quantity: { type: 'string' },
+    'radius-km': { type: 'string' },
     cep: { type: 'string' },
     lat: { type: 'string' },
     lon: { type: 'string' },
@@ -99,22 +100,24 @@ assert.ok(
   before.selected.some((id) => id !== sku),
   'Inclua outro SKU selecionado na cesta de teste.',
 );
-const filters = { origin, quantity, limit: 1 };
+const radiusKm = values['radius-km'] === undefined ? undefined : Number(values['radius-km']);
+const filters = { origin, quantity, radiusKm };
 const result = await quoteStock(sku, filters);
 assert.deepEqual(await snapshot(), before, 'Cesta divergente após sucesso.');
 assert.ok(result.cartRestored && result.options.length, 'Escolha um SKU e um município com retirada.');
-console.log(
-  'Sucesso conferido:',
-  result.ranking.total,
-  'opções em',
-  result.origin.city,
-  '/',
-  result.origin.state,
-);
+if (radiusKm !== undefined) {
+  assert.ok(result.options.every((s,i,a) => Number.isFinite(s.distanceKm) && s.distanceKm <= radiusKm &&
+    (i === 0 || s.distanceKm >= a[i-1].distanceKm)), 'Distâncias fora do raio ou fora de ordem.');
+  assert.equal(new Set(result.options.map(s => String(s.id))).size,result.options.length);
+  assert.ok(result.municipalities.filter(city => city.status === 'queried').length >= 2,
+    'Escolha um raio com pelo menos dois municípios para testar uma falha após a primeira cotação.');
+}
+console.log('Sucesso conferido:',result.ranking.total,'opções de retirada.',
+  result.municipalities ? result.municipalities.filter(c=>c.status==='queried').length+' municípios consultados.' : '');
 
 const launch = chromium.launchPersistentContext;
 let delivery,
-  failedAtPickup = false;
+  pickupCalls = 0, failedAtPickup = false;
 try {
   // Only the final pickup response is simulated. Cart mutations, checkout
   // composition, and all recovery calls use the retailer's live API.
@@ -131,6 +134,8 @@ try {
     await context.route(
       (url) => url.origin === 'https://www.panvel.com' && url.pathname === '/api/v1/cart/pickup',
       async (route) => {
+        pickupCalls++;
+        if(radiusKm !== undefined && pickupCalls === 1) return route.continue();
         failedAtPickup = true;
         await route.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
       },

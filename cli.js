@@ -12,7 +12,7 @@ const usage = [
   'panvel stores --uf UF --city "Cidade"',
   'panvel stores (--cep CEP | --lat LAT --lon LON | --store ID) [--limit N]',
   'panvel login', 'panvel cart',
-  'panvel stock <SKU> --quantity N (--cep CEP | --lat LAT --lon LON) [--store ID|nearest] [--limit N]',
+  'panvel stock <SKU> --quantity N (--cep CEP | --lat LAT --lon LON) [--radius-km KM] [--store ID|nearest] [--limit N]',
   'panvel stock <SKU> [--min-qty N] [--store ID] (cesta preparada se não houver origem)',
   'panvel plan <SKU> ... [--quantity A=N] [--store ID]',
   'Stock e plan: [--cep CEP | --lat LAT --lon LON] [--limit N] [--store ID|nearest]',
@@ -27,8 +27,13 @@ async function main([command,...args]) {
     else input.push(args[i]);
   }
   const {values, positionals} = parseArgs({args:input,allowPositionals:true,options:{
-    json:{type:'boolean'},headless:{type:'boolean'},uf:{type:'string'},city:{type:'string'},page:{type:'string'},limit:{type:'string'},'min-qty':{type:'string'},quantity:{type:'string',multiple:true},store:{type:'string'},cep:{type:'string'},lat:{type:'string'},lon:{type:'string'},brazil:{type:'boolean'},'brand-only':{type:'boolean'}
+    json:{type:'boolean'},headless:{type:'boolean'},uf:{type:'string'},city:{type:'string'},page:{type:'string'},limit:{type:'string'},'radius-km':{type:'string'},'min-qty':{type:'string'},quantity:{type:'string',multiple:true},store:{type:'string'},cep:{type:'string'},lat:{type:'string'},lon:{type:'string'},brazil:{type:'boolean'},'brand-only':{type:'boolean'}
   }});
+  const radiusKm=values['radius-km']===undefined?undefined:Number(values['radius-km']);
+  if(radiusKm!==undefined){
+    if(command!=='stock' || (!values.cep && values.lat===undefined))throw new TypeError('--radius-km requer stock e um CEP ou coordenadas.');
+    if(!Number.isFinite(radiusKm) || radiusKm<=0)throw new TypeError('Informe um raio positivo em km.');
+  }
   if(command==='login'){await login();return 0;}
   if(command==='cart'){await prepareCart();return 0;}
   const origin=await resolveOrigin(values);
@@ -56,23 +61,31 @@ async function main([command,...args]) {
       if(!item) throw new TypeError(command==='stock'?'Use --quantity N com um inteiro positivo.':'Use --quantity A=N, B=N, etc.');
       item.quantity=Number(match[2]);
     }
-    const filters={storeId:values.store,origin,limit:values.limit===undefined?undefined:Number(values.limit)};
+    const filters={storeId:values.store,origin,radiusKm,limit:values.limit===undefined?undefined:Number(values.limit)};
     const result=command==='stock' && origin
       ? await quoteStock(items[0].panvelCode,{...filters,quantity:items[0].quantity})
       : await quotePreparedCart(items,filters);
     if(values.json) console.log(JSON.stringify(result));
     else {
       const brl=value=>value===null?'a confirmar':value.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-      console.log([result.origin.city,result.origin.state].filter(Boolean).join(' / '));
+      const location=[result.origin.city,result.origin.state].filter(Boolean).join(' / ');
+      if(location)console.log(location);
+      if(result.municipalities){
+        const missing=result.municipalities.filter(c=>c.status==='not_listed');
+        console.log('Raio de '+radiusKm+' km · '+(result.municipalities.length-missing.length)+' municípios consultados de '+result.municipalities.length+' com filial cadastrada no raio.');
+        if(missing.length)console.log('Municípios ausentes no checkout: '+missing.map(c=>c.city+'/'+c.state).join(', '));
+        if(result.ranking.withoutCoordinates)console.log('Filiais cotadas sem distância confirmada: '+result.ranking.withoutCoordinates);
+      }
       if(result.origin.municipalitySource==='nearest_directory_store')console.log('Município consultado pela filial do diretório mais próxima das coordenadas.');
       if(result.cartRestored)console.log('Cesta original conferida após a consulta.');
-      for(const row of result.prices.lines){
+      for(const row of result.prices?.lines??[]){
         console.log(row.quantity+' × '+(row.name??row.panvelCode)+' · SKU '+row.panvelCode+' · '+brl(row.lineTotal));
       }
-      console.log('Total informado no checkout: '+brl(result.prices.total));
+      if(result.prices)console.log('Total informado no checkout: '+brl(result.prices.total));
       if(result.ranking)console.log('Distância em linha reta entre as opções de retirada cotadas · '+result.ranking.withDistance+' de '+result.ranking.total+' localizadas.');
-      if(result.options.length) console.table(result.options.map(o=>({id:o.id,loja:o.name,endereço:[o.address?.streetType,o.address?.street,o.address?.number].filter(Boolean).join(' '),retirada:o.promiseText,...(result.ranking && {km:o.distanceKm?.toFixed(3)??'—'})})));
-      else if(result.status==='pickup_city_not_listed')console.log('A Panvel não listou este município para retirada.');
+      if(result.options.length) console.table(result.options.map(o=>({id:o.id,loja:o.name,...(result.municipalities && {município:o.address?.city,uf:o.address?.state}),endereço:[o.address?.streetType,o.address?.street,o.address?.number].filter(Boolean).join(' '),retirada:o.promiseText,...(result.ranking && {km:o.distanceKm?.toFixed(3)??'—'})})));
+      else if(result.status==='no_directory_stores_in_radius')console.log('Nenhuma filial cadastrada neste raio.');
+      else if(result.status==='pickup_city_not_listed')console.log('A Panvel não listou o município consultado para retirada.');
       else if(values.store && result.ranking?.total)console.log('Nenhuma das opções cotadas corresponde ao filtro de filial.');
       else console.log('O checkout não ofereceu retirada para esta seleção.');
     }

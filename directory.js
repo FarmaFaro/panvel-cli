@@ -8,9 +8,9 @@ export async function storeDirectory(){
   return snapshot;
 }
 
+const cityKey=value=>String(value??'').normalize('NFD').replace(/\p{M}+/gu,'').toUpperCase().trim();
 export function sameCity(a,b){
-  const key=value=>String(value??'').normalize('NFD').replace(/\p{M}+/gu,'').toUpperCase().trim();
-  return key(a)===key(b);
+  return cityKey(a)===cityKey(b);
 }
 
 export async function nearbyStores(origin,{limit=10,storeId}={}){
@@ -23,6 +23,18 @@ export async function nearbyStores(origin,{limit=10,storeId}={}){
   }
   const result=rankStores(rows,origin??{source:'store_id',coordinates:null},origin && !origin.coordinates?'cep_municipality':'national_store_directory');
   return {...result,snapshotAt:index.retrievedAt,source:index.source,directoryTotal:index.total,items:result.items.slice(0,limit)};
+}
+
+// Each town is queried once, even if several of its branches lie inside the circle.
+export function municipalitiesWithinRadius(stores,origin,radiusKm){
+  const municipalities=new Map();
+  for(const row of rankStores(stores,origin,'national_store_directory').items){
+    if(row.distanceKm===null || row.distanceKm>radiusKm)break;
+    const {uf:state,city}=row.address;
+    const key=state+'/'+cityKey(city);
+    if(!municipalities.has(key))municipalities.set(key,{state,city});
+  }
+  return [...municipalities.values()];
 }
 
 export async function rankPickupOptions(options,origin){

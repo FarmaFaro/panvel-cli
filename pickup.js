@@ -2,7 +2,7 @@ import {chromium} from 'playwright-core';
 import {mkdir} from 'node:fs/promises';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
-import {nearbyStores,rankPickupOptions,sameCity} from './directory.js';
+import {municipalitiesWithinRadius,nearbyStores,rankPickupOptions,sameCity,storeDirectory} from './directory.js';
 
 import {cartClient} from './cart-api.js';
 import {lockedCart,transact} from './cart-transaction.js';
@@ -89,17 +89,50 @@ function deliveryLines(data,requested){
   return lines;
 }
 
-async function rankedOptions(stores,{origin,storeId,limit}){
+async function rankedOptions(stores,{origin,storeId,limit,radiusKm}){
   let options=pickupOptions(stores);
   const ranked=origin?await rankPickupOptions(options,origin):null;
   if(ranked)options=ranked.items;
+  let ranking=ranked && {origin,scope:ranked.scope,distanceMethod:ranked.distanceMethod,total:ranked.total,
+    withDistance:ranked.withDistance,snapshotAt:ranked.snapshotAt};
+  if(radiusKm!==undefined){
+    const seen=new Set(), inside=[];
+    let withoutCoordinates=0;
+    // Ranked options with coordinates precede unlocated duplicates.
+    for(const option of options){
+      if(option.id==null || String(option.id).trim()==='')throw new Error('Filial sem ID na resposta de retirada.');
+      const id=String(option.id);
+      if(seen.has(id))continue;
+      seen.add(id);
+      if(option.distanceKm===null)withoutCoordinates++;
+      else if(option.distanceKm<=radiusKm)inside.push(option);
+    }
+    options=inside;
+    ranking={...ranking,scope:'checkout_pickup_radius',radiusKm,total:inside.length,
+      withDistance:inside.length,withoutCoordinates};
+  }
   if(storeId==='nearest')options=options.filter(s=>s.distanceKm!==null).slice(0,1);
   else if(storeId!==undefined)options=options.filter(s=>String(s.id)===String(storeId));
   if(limit!==undefined)options=options.slice(0,limit);
-  return {
-    ...(ranked && {ranking:{origin,scope:ranked.scope,distanceMethod:ranked.distanceMethod,total:ranked.total,withDistance:ranked.withDistance,snapshotAt:ranked.snapshotAt}}),
-    options
-  };
+  return {...(ranking && {ranking}),options};
+}
+
+export async function quoteMunicipalities(api,municipalities,filters){
+  const states=await api.cities();
+  const stores=[],coverage=[];
+  for(const {state,city} of municipalities){
+    const listed=states.find(s=>s.state===state)?.cities.find(c=>sameCity(c.name,city));
+    if(!listed){coverage.push({state,city,status:'not_listed'});continue;}
+    try{
+      const rows=await api.pickup(state,listed.name);
+      stores.push(...rows);
+      coverage.push({state,city:listed.name,status:'queried'});
+    }catch(error){
+      throw new Error('Consulta de '+listed.name+'/'+state+' falhou. '+error.message,{cause:error});
+    }
+  }
+  const result=await rankedOptions(stores,filters);
+  return {result,coverage};
 }
 
 function validateFilters({limit,storeId,origin}){
@@ -108,22 +141,36 @@ function validateFilters({limit,storeId,origin}){
   if(storeId==='nearest' && !origin?.coordinates)throw new TypeError('A filial mais próxima requer coordenadas ou um CEP geocodificado.');
 }
 
-export async function quoteStock(input,{quantity=1,origin,storeId,limit}={}){
+export async function quoteStock(input,{quantity=1,origin,storeId,limit,radiusKm}={}){
   const sku=String(input);
   if(!/^[1-9]\d*$/.test(sku)||!Number.isSafeInteger(Number(sku))||!Number.isSafeInteger(quantity)||quantity<1)
     throw new TypeError('Informe um SKU numérico e uma quantidade inteira positiva.');
   if(!origin || (origin.coordinates && !point(origin.coordinates.latitude,origin.coordinates.longitude)))
     throw new TypeError('Informe um CEP ou coordenadas válidas.');
   validateFilters({origin,storeId,limit});
-  let city=origin.city,state=origin.state,municipalitySource='cep';
-  if(!city || !state){
-    if(!origin.coordinates)throw new TypeError('O município ou as coordenadas da consulta são necessários.');
-    const [nearest]=(await nearbyStores(origin,{limit:1})).items;
-    if(!nearest || nearest.distanceKm===null)throw new Error('Nenhuma filial georreferenciada no diretório.');
-    ({city,uf:state}=nearest.address);
-    municipalitySource='nearest_directory_store';
-  }
+  const filters={origin,storeId,limit,radiusKm};
+  let city=origin.city,state=origin.state,municipalitySource='cep',municipalities;
   const requested=[{panvelCode:sku,quantity}];
+  if(radiusKm!==undefined){
+    if(!Number.isFinite(radiusKm) || radiusKm<=0)throw new TypeError('Informe um raio positivo em km.');
+    if(!origin.coordinates)throw new TypeError('O raio requer um CEP geocodificado ou latitude e longitude.');
+    municipalities=municipalitiesWithinRadius((await storeDirectory()).stores,origin,radiusKm);
+    if(!municipalities.length){
+      return {retailer:'Panvel',scope:'store_directory_radius',origin,items:requested,prices:null,
+        status:'no_directory_stores_in_radius',municipalities:[],cartTouched:false,
+        ...await rankedOptions([],filters)};
+    }
+    state=municipalities[0].state;
+  }else{
+    if(!city || !state){
+      if(!origin.coordinates)throw new TypeError('O município ou as coordenadas da consulta são necessários.');
+      const [nearest]=(await nearbyStores(origin,{limit:1})).items;
+      if(!nearest || nearest.distanceKm===null)throw new Error('Nenhuma filial georreferenciada no diretório.');
+      ({city,uf:state}=nearest.address);
+      municipalitySource='nearest_directory_store';
+    }
+    municipalities=[{city,state}];
+  }
   const context=await openProfile();
   try{
     const page=await context.newPage();
@@ -131,14 +178,13 @@ export async function quoteStock(input,{quantity=1,origin,storeId,limit}={}){
     const result=await lockedCart((await api.read()).id,store=>transact(api,sku,quantity,()=>api.offer(sku,state),async()=>{
       const delivery=await api.delivery();
       const lines=deliveryLines(delivery,requested);
-      const states=await api.cities();
-      const region=states.find(s=>s.state===state);
-      const municipality=region?.cities.find(c=>sameCity(c.name,city));
-      const stores=municipality?await api.pickup(state,municipality.name):[];
+      const {result,coverage}=await quoteMunicipalities(api,municipalities,filters);
+      const listed=coverage.some(c=>c.status==='queried');
       return {retailer:'Panvel',scope:'temporary_authenticated_cart',
-        origin:{city:municipality?.name??city,state,municipalitySource},items:requested,
-        status:!municipality?'pickup_city_not_listed':stores.length?'quoted':'no_pickup',
-        prices:quotePrices(lines,delivery.cartTotals),...await rankedOptions(stores,{origin,storeId,limit})};
+        origin:radiusKm===undefined?{city:coverage[0].city,state,municipalitySource}:origin,items:requested,
+        ...(radiusKm!==undefined && {municipalities:coverage}),
+        status:!listed?'pickup_city_not_listed':result.ranking.total?'quoted':'no_pickup',
+        prices:quotePrices(lines,delivery.cartTotals),...result};
     },store));
     return {...result,cartRestored:true};
   }finally{await context.close();}
