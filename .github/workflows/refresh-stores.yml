@@ -2,7 +2,7 @@ name: Atualizar filiais Panvel
 
 on:
   schedule:
-    - cron: '0 4 * * 1'
+    - cron: '17 3 * * 2'
       timezone: 'America/Sao_Paulo'
   workflow_dispatch:
 
