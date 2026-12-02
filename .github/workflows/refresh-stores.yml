@@ -1,0 +1,47 @@
+name: Atualizar filiais Panvel
+
+on:
+  schedule:
+    - cron: '17 6 * * 1' # Segunda-feira, 03h17 em Recife (UTC−3).
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: panvel-store-directory
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Coletar filiais e medir o tempo
+        run: |
+          SECONDS=0
+          xvfb-run -a npm run refresh:stores
+          elapsed=$SECONDS
+          jq -r --arg elapsed "$elapsed" '"Coleta concluída em \($elapsed) s para \(.municipalities | length) municípios e \(.total) filiais."' data/stores.json >> "$GITHUB_STEP_SUMMARY"
+      - run: npm test
+      - name: Publicar mudanças no cadastro
+        run: |
+          git add -- data/stores.json
+          if git diff --cached --quiet; then
+            echo 'Cadastro idêntico ao publicado. Nenhum commit criado.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Atualiza cadastro de filiais da Panvel'
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo 'Cadastro atualizado na main.' >> "$GITHUB_STEP_SUMMARY"
