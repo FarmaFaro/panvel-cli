@@ -61,11 +61,13 @@ A CLI usa Playwright com Google Chrome. No Ubuntu x86-64 com Node.js 22+, instal
     sudo apt-get install -y xvfb xauth
     npx --yes --package playwright-core@1.65.2 playwright-core install --with-deps chrome
 
-Na primeira autenticação ou quando a sessão expirar, abra uma conexão SSH com encaminhamento X11 (`ssh -X usuario@servidor`) e execute `panvel login`. Essa etapa usa o servidor X local do operador (por exemplo, XQuartz no macOS) e exige que o SSH do servidor permita encaminhamento X11. O perfil fica no servidor. Use o mesmo usuário Linux e o mesmo `PANVEL_PROFILE` no login e nas consultas. Execute uma cotação por vez por perfil.
+Na primeira autenticação ou quando a sessão expirar, execute `panvel login` e preencha o formulário da Panvel no navegador do servidor. Para interagir com esse navegador, use o display virtual do servidor ou encaminhe a janela por X11 com `ssh -X usuario@servidor` e um servidor X local. O perfil fica no servidor. Use o mesmo usuário Linux e o mesmo `PANVEL_PROFILE` no login e nas consultas. Execute uma cotação por vez por perfil.
 
 Depois, em um terminal SSH comum ou em um serviço:
 
     xvfb-run -a panvel stock 612980 --quantity 2 --cep "$CEP" --radius-km 50 --json
+
+O Chrome do checkout usa o fuso de Brasília (`America/Sao_Paulo`) no login e nas consultas. A Panvel informa a expiração da sessão em hora local sem indicar o fuso. O servidor pode continuar em UTC.
 
 O modo nativo `--headless` da CLI se aplica ao catálogo. Em um teste do checkout com o mesmo perfil, a página respondeu HTTP 200 ao Chrome com tela e HTTP 403 ao Chrome headless nativo. A consulta de retirada usa o navegador com tela, que pode ser virtual no Linux. A suíte de CI exercita o perfil persistente e a leitura da cesta com Chrome em Xvfb e uma sessão simulada. [Execução em Linux com Xvfb no Playwright](https://playwright.dev/docs/ci#running-headed)
 
@@ -94,6 +96,8 @@ O comando `plan` e o comando `stock` sem origem continuam usando a cesta prepara
 Em 01/12/2026, com uma unidade do SKU 156550 já na cesta de teste, o checkout devolveu 130 opções para duas unidades desse SKU pelo CEP de Porto Alegre. Para duas unidades de outro SKU, 612980, as coordenadas de São Paulo retornaram 17 opções. A filial 813 anunciou retirada em 07/12 a partir de 01h30. A filial 815 anunciou retirada a partir de 30 minutos após a confirmação do pagamento. Essas promessas variam a cada consulta. Repetimos o teste com dois produtos já na cesta, um selecionado e o outro salvo para comprar depois. A cesta recuperou as duas linhas e suas seleções tanto no sucesso quanto após um HTTP 503 simulado na retirada.
 
 No teste de raio em Porto Alegre, duas unidades do SKU 612980 no raio de 50 km do CEP 90010-190 tiveram 192 opções únicas em 19 municípios. O mesmo ponto informado por latitude e longitude também retornou 192 opções. A cesta que já continha outro produto foi conferida após o sucesso e após uma falha simulada na consulta ao segundo município.
+
+A mesma consulta por CEP foi validada em um Droplet em UTC com Chrome e Xvfb. A sessão autenticada continuou válida ao reabrir o perfil. O checkout ofereceu 28 filiais entre 25 e 50 km. A conferência com a cesta preenchida passou no sucesso e na falha simulada. Uma execução iniciada com a cesta vazia também recuperou o estado original após reabrir o Chrome.
 
 Para repetir a verificação em um checkout Git, use uma conta de teste autenticada com outro SKU já selecionado. O comando abaixo faz uma cotação real e repete a consulta simulando HTTP 503 apenas na resposta de retirada, depois das alterações reais na cesta. Uma nova leitura do checkout compara a cesta ao estado inicial após cada execução.
 

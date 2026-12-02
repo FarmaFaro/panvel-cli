@@ -1,10 +1,11 @@
 // Run manually against a signed-in test basket that already contains another SKU.
 import assert from 'node:assert/strict';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 import { quoteStock, resolveOrigin } from '../index.js';
+import { openProfile } from '../pickup.js';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -31,8 +32,7 @@ assert.ok(origin, 'Informe a origem do teste.');
 // Read the server-rendered basket in a fresh Chrome process, independently of
 // the CLI's API reader and journal. Only the digest and SKU counts leave Chrome.
 async function snapshot() {
-  const dir = process.env.PANVEL_PROFILE || join(homedir(), '.panvel-cli', 'chrome');
-  const context = await chromium.launchPersistentContext(dir, { channel: 'chrome', headless: false });
+  const context = await openProfile();
   try {
     const page = await context.newPage();
     await page.goto('https://www.panvel.com/panvel/checkout/cesta', { waitUntil: 'domcontentloaded' });
@@ -102,13 +102,19 @@ assert.ok(
 );
 const radiusKm = values['radius-km'] === undefined ? undefined : Number(values['radius-km']);
 const filters = { origin, quantity, radiusKm };
-const result = await quoteStock(sku, filters);
+const cli = fileURLToPath(new URL('../cli.js', import.meta.url));
+const result = JSON.parse(execFileSync(process.execPath, [cli, 'stock', ...process.argv.slice(2), '--json'], {
+  encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
+}));
 assert.deepEqual(await snapshot(), before, 'Cesta divergente após sucesso.');
 assert.ok(result.cartRestored && result.options.length, 'Escolha um SKU e um município com retirada.');
+assert.deepEqual(result.items.map(i => [String(i.panvelCode), i.quantity]), [[sku, quantity]]);
 if (radiusKm !== undefined) {
   assert.ok(result.options.every((s,i,a) => Number.isFinite(s.distanceKm) && s.distanceKm <= radiusKm &&
     (i === 0 || s.distanceKm >= a[i-1].distanceKm)), 'Distâncias fora do raio ou fora de ordem.');
   assert.equal(new Set(result.options.map(s => String(s.id))).size,result.options.length);
+  console.log('Distâncias das retiradas:', result.options[0].distanceKm.toFixed(2), 'a',
+    result.options.at(-1).distanceKm.toFixed(2), 'km.');
   assert.ok(result.municipalities.filter(city => city.status === 'queried').length >= 2,
     'Escolha um raio com pelo menos dois municípios para testar uma falha após a primeira cotação.');
 }

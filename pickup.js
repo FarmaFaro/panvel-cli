@@ -14,9 +14,10 @@ const shipping=site+'/panvel/checkout/entrega';
 const directory=()=>process.env.PANVEL_PROFILE || join(homedir(),'.panvel-cli','chrome');
 const urlMatches=path=>response=>new URL(response.url()).origin===site && new URL(response.url()).pathname===path && response.ok();
 
-async function openProfile(){
-  await mkdir(directory(),{recursive:true,mode:0o700});
-  return chromium.launchPersistentContext(directory(),{channel:'chrome',headless:false});
+export async function openProfile(profile=directory()){
+  await mkdir(profile,{recursive:true,mode:0o700});
+  // Panvel sends session expiry as Brasília local time without a UTC offset.
+  return chromium.launchPersistentContext(profile,{channel:'chrome',headless:false,timezoneId:'America/Sao_Paulo'});
 }
 
 export async function login(){

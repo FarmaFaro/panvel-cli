@@ -3,19 +3,31 @@ import assert from 'node:assert/strict';
 import {mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {chromium} from 'playwright-core';
 import {cartClient} from '../cart-api.js';
+import {openProfile} from '../pickup.js';
 
 const profile = await mkdtemp(join(tmpdir(), 'panvel-ci-profile-'));
-const launch = () => chromium.launchPersistentContext(profile, {channel:'chrome', headless:false});
 const site = 'https://www.panvel.com';
 const fixture = {shoppingCartId:'test-cart', customer:{test:true}, cartTotals:{total:0}, items:[]};
 let context;
 try {
-  context = await launch();
-  await context.addCookies([{name:'ci-session',value:'fixture',url:site,expires:Math.floor(Date.now()/1000)+600}]);
+  context = await openProfile(profile);
+  await context.route(site+'/', route=>route.fulfill({contentType:'text/html',body:'<title>Login fixture</title>'}));
+  const loginPage = await context.newPage();
+  await loginPage.goto(site);
+  // Reproduce the site setting a persistent cookie with an offset-less expiry.
+  const expiryMillis = (Math.floor(Date.now()/1000)+600)*1000;
+  const expires = new Intl.DateTimeFormat('sv-SE', {
+    timeZone:'America/Sao_Paulo', dateStyle:'short', timeStyle:'medium',
+  }).format(expiryMillis).replace(' ','T');
+  const browserExpiry = await loginPage.evaluate(localDate => {
+    const date = new Date(localDate);
+    document.cookie='ci-session=fixture; Secure; Path=/; Expires='+date.toUTCString();
+    return date.getTime();
+  }, expires);
+  assert.equal(browserExpiry, expiryMillis);
   await context.close();
-  context = await launch();
+  context = await openProfile(profile);
   let denied=false, storefrontOpened=false, cartExpired=false;
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
