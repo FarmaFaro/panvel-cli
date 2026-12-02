@@ -99,6 +99,6 @@ export function createCatalog(request) {
   return {...catalog,...medicationQueries(catalog)};
 }
 
-export {quotePreparedCart,pickupOptions,login,prepareCart} from './pickup.js';
+export {quoteStock,quotePreparedCart,pickupOptions,login,prepareCart} from './pickup.js';
 export {nearbyStores,storeDirectory} from './directory.js';
 export {resolveOrigin} from './geo.js';

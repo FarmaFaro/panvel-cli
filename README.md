@@ -35,20 +35,38 @@ Para atualizar o cadastro no checkout Git, execute `npm run refresh:stores`, rev
 
 Execute npm test para testes offline. Para repetir os testes reais, execute os exemplos acima. Em Porto Alegre, em 01/12/2026, a busca por paracetamol reportou 216 itens e o diretório retornou 121 lojas. O catálogo do SKU 612980 informou preço original de R$ 40,18. Esses valores variam.
 
-## Retirada autenticada
+## Retirada por SKU e quantidade
 
-Use `panvel login` e entre no Chrome dedicado. O site oferece “Receber código de acesso” por e-mail e também aceita senha com verificação. O perfil fica em `~/.panvel-cli/chrome` ou no caminho definido por `PANVEL_PROFILE`. Abra `panvel cart`, prepare a cesta e o endereço no site e feche a aba antes de cotar a retirada.
+Faça login uma vez com `panvel login`. O site aceita código por e-mail ou senha com verificação. A CLI reutiliza a sessão no perfil `~/.panvel-cli/chrome` (configurável com `PANVEL_PROFILE`). Para consultar uma retirada, basta informar o produto, a quantidade e a origem.
 
+    panvel stock 612980 --quantity 2 --cep "$CEP" --limit 5
+    panvel stock 612980 --quantity 2 --lat "$LAT" --lon "$LON" --store nearest
+    panvel stock 612980 --quantity 2 --lat "$LAT" --lon "$LON" --store 813 --json
+
+A opção `--min-qty N` continua aceita e cota exatamente N unidades. A resposta traz o endereço de cada filial, a promessa de retirada publicada pela Panvel e, quando há coordenadas, a distância em linha reta. O checkout pode anunciar retirada após o pagamento ou em uma data e hora específicas. O saldo físico por filial fica como `branchQuantity: null`. Os preços são os da etapa de expedição da conta. A Panvel confirma a retirada ao processar o pedido.
+
+Com CEP, a CLI consulta o município e a UF resolvidos pela BrasilAPI. Com latitude e longitude, usa o município da filial georreferenciada mais próxima no diretório. O checkout recebe o município e a UF. A CLI ordena as opções devolvidas para esse município pela distância à origem. Perto de uma divisa, uma loja de outro município pode ficar mais perto. Se o CEP vier sem coordenadas, a consulta ainda pode listar retiradas por município. `--store nearest` precisa de uma origem georreferenciada. `--store ID` filtra as opções que o checkout ofereceu para a quantidade solicitada.
+
+### Como a cesta é preservada
+
+A CLI usa as APIs do checkout na sessão autenticada do Chrome. Ela marca temporariamente os outros itens como “comprar depois”, adiciona ou ajusta o SKU solicitado e confere se a expedição contém exatamente a quantidade pedida. Em seguida, consulta as filiais e reverte as alterações em ordem inversa. A conferência inclui identificadores das linhas, quantidades, seleção, vendedores, preços, descontos, totais e dados comerciais da cesta. O JSON só inclui `cartRestored: true` após a conferência. A consulta não finaliza um pedido.
+
+A CLI coordena suas próprias consultas no mesmo computador e grava as alterações pendentes em `~/.panvel-cli/transactions`. Se o processo for interrompido, a próxima consulta por SKU com origem tenta concluir a restauração na mesma cesta. Evite editá-la simultaneamente em outro dispositivo. Se uma edição impedir a restauração, a CLI informa a divergência e mantém as operações pendentes para nova conferência. Cestas com linhas ambíguas para o mesmo SKU ou expedição dividida geram erro.
+
+### Cesta preparada e vários SKUs
+
+    panvel cart
     panvel stock 612980 --min-qty 2
     panvel plan 612980 156550 --quantity A=2 --json
-    panvel plan 612980 156550 --quantity A=2 --store 28
-    panvel stock 612980 --min-qty 2 --cep "$CEP" --store nearest
-    panvel stock 612980 --min-qty 2 --lat "$LAT" --lon "$LON" --limit 5
 
-Informe os códigos e as quantidades exatas da cesta preparada. A CLI abre a expedição, confere todas as linhas e só então consulta as opções de retirada. Uma cesta diferente ou dividida impede a cotação. O comando preserva o carrinho e usa o endereço selecionado no checkout. O JSON inclui município, UF, vendedor e preços por linha, total da cesta e a promessa textual de cada filial. Uma opção futura pode trazer `deadline` de 30 minutos. Saldo físico permanece desconhecido.
+O comando `plan` e o comando `stock` sem origem continuam usando a cesta preparada e a localidade selecionada no checkout. Abra `panvel cart` para preparar essa cesta. A CLI confere as quantidades de todas as linhas antes de exibir as opções.
 
-Com uma origem, a CLI ordena as filiais oferecidas para aquela cesta. O JSON traz o total cotado, a quantidade de filiais localizadas e a origem das coordenadas. O filtro `--store ID` seleciona o ID da resposta do checkout. `--store nearest` seleciona a opção cotada mais próxima com coordenadas conhecidas. A consulta usa a localidade de retirada já selecionada na conta.
+### Verificação
 
-O botão “Informe seu CEP” na ficha do produto atualizou os preços na sessão de teste. O localizador continuou pedindo UF e cidade. A busca do catálogo e a cotação usam as respostas JSON das requisições feitas pela interface do site. O produto e o diretório municipal usam requisições JSON feitas do próprio Chrome. A ordenação por coordenadas no diretório distribuído funciona offline.
+Em 01/12/2026, com uma unidade do SKU 156550 já na cesta de teste, o checkout devolveu 130 opções para duas unidades desse SKU pelo CEP de Porto Alegre. Para duas unidades de outro SKU, 612980, as coordenadas de São Paulo retornaram 17 opções. A filial 813 anunciou retirada em 07/12 a partir de 01h30. A filial 815 anunciou retirada a partir de 30 minutos após a confirmação do pagamento. Essas promessas variam a cada consulta. Repetimos o teste com dois produtos já na cesta, um selecionado e o outro salvo para comprar depois. A cesta recuperou as duas linhas e suas seleções tanto no sucesso quanto após um HTTP 503 simulado na retirada.
 
-Em 01/12/2026, em Porto Alegre, o executável instalado recebeu 130 opções para duas caixas do SKU 612980. Com mais uma caixa do SKU 156550, o checkout cotou R$ 76,74 e R$ 9,49 nas duas linhas, total de R$ 86,23. A filial 2 anunciou retirada a partir de 30 minutos após o pagamento e a filial 28 anunciou sábado (05/12) a partir das 19h. Ambos os textos foram conferidos na tela de retirada. Para reproduzir, confirme a composição da sua cesta em `panvel cart`, execute o exemplo correspondente e confira as promessas atuais no checkout.
+Para repetir a verificação em um checkout Git, use uma conta de teste autenticada com outro SKU já selecionado. O comando abaixo faz uma cotação real e repete a consulta simulando HTTP 503 apenas na resposta de retirada, depois das alterações reais na cesta. Uma nova leitura do checkout compara a cesta ao estado inicial após cada execução.
+
+    node scripts/check-live-stock.js 612980 --quantity 2 --cep "$CEP"
+
+A biblioteca exporta `quoteStock(sku, {quantity, origin, storeId, limit})`. Obtenha `origin` com `await resolveOrigin({cep})` ou `await resolveOrigin({lat, lon})`. O código de saída da CLI é 0 para opções encontradas, 3 para nenhuma opção correspondente, 1 para entrada inválida e 2 para falha operacional.

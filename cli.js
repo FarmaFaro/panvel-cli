@@ -2,7 +2,7 @@
 import {parseArgs} from 'node:util';
 import {openPanvel,stateCode,nearbyStores,resolveOrigin} from './index.js';
 
-import {login,prepareCart,quotePreparedCart} from './pickup.js';
+import {login,prepareCart,quotePreparedCart,quoteStock} from './pickup.js';
 
 const usage = [
   'panvel search <termo> --uf UF [--page N --limit N]',
@@ -11,7 +11,9 @@ const usage = [
   'panvel compare <panvelCode ou termo> --uf UF [--brand-only] [--page N --limit N]',
   'panvel stores --uf UF --city "Cidade"',
   'panvel stores (--cep CEP | --lat LAT --lon LON | --store ID) [--limit N]',
-  'panvel login', 'panvel cart', 'panvel stock <SKU> [--min-qty N] [--store ID]',
+  'panvel login', 'panvel cart',
+  'panvel stock <SKU> --quantity N (--cep CEP | --lat LAT --lon LON) [--store ID|nearest] [--limit N]',
+  'panvel stock <SKU> [--min-qty N] [--store ID] (cesta preparada se não houver origem)',
   'panvel plan <SKU> ... [--quantity A=N] [--store ID]',
   'Stock e plan: [--cep CEP | --lat LAT --lon LON] [--limit N] [--store ID|nearest]',
   'Opções: --json, --headless, --help'
@@ -45,23 +47,33 @@ async function main([command,...args]) {
   if(command==='stock'||command==='plan'){
     if(!positionals.length || command==='stock' && positionals.length!==1) throw new TypeError(usage);
     const items=positionals.map(panvelCode=>({panvelCode,quantity:Number(values['min-qty']??1)}));
+    if(command==='stock' && values.quantity && (values.quantity.length!==1 || values['min-qty']!==undefined))
+      throw new TypeError('Informe a quantidade uma única vez.');
     for(const line of values.quantity??[]){
+      if(command==='stock' && /^\d+$/.test(line)){items[0].quantity=Number(line);continue;}
       const match=/^([A-Z])=(\d+)$/.exec(line);
       const item=match && items[match[1].charCodeAt(0)-65];
-      if(!item) throw new TypeError('Use --quantity A=N, B=N, etc.');
+      if(!item) throw new TypeError(command==='stock'?'Use --quantity N com um inteiro positivo.':'Use --quantity A=N, B=N, etc.');
       item.quantity=Number(match[2]);
     }
-    const result=await quotePreparedCart(items,{storeId:values.store,origin,limit:values.limit===undefined?undefined:Number(values.limit)});
+    const filters={storeId:values.store,origin,limit:values.limit===undefined?undefined:Number(values.limit)};
+    const result=command==='stock' && origin
+      ? await quoteStock(items[0].panvelCode,{...filters,quantity:items[0].quantity})
+      : await quotePreparedCart(items,filters);
     if(values.json) console.log(JSON.stringify(result));
     else {
       const brl=value=>value===null?'a confirmar':value.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
       console.log([result.origin.city,result.origin.state].filter(Boolean).join(' / '));
+      if(result.origin.municipalitySource==='nearest_directory_store')console.log('Município consultado pela filial do diretório mais próxima das coordenadas.');
+      if(result.cartRestored)console.log('Cesta original conferida após a consulta.');
       for(const row of result.prices.lines){
         console.log(row.quantity+' × '+(row.name??row.panvelCode)+' · SKU '+row.panvelCode+' · '+brl(row.lineTotal));
       }
       console.log('Total informado no checkout: '+brl(result.prices.total));
       if(result.ranking)console.log('Distância em linha reta entre as opções de retirada cotadas · '+result.ranking.withDistance+' de '+result.ranking.total+' localizadas.');
-      if(result.options.length) console.table(result.options.map(o=>({id:o.id,loja:o.name,retirada:o.promise,...(result.ranking && {km:o.distanceKm?.toFixed(3)??'—'})})));
+      if(result.options.length) console.table(result.options.map(o=>({id:o.id,loja:o.name,endereço:[o.address?.streetType,o.address?.street,o.address?.number].filter(Boolean).join(' '),retirada:o.promiseText,...(result.ranking && {km:o.distanceKm?.toFixed(3)??'—'})})));
+      else if(result.status==='pickup_city_not_listed')console.log('A Panvel não listou este município para retirada.');
+      else if(values.store && result.ranking?.total)console.log('Nenhuma das opções cotadas corresponde ao filtro de filial.');
       else console.log('O checkout não ofereceu retirada para esta seleção.');
     }
     return result.options.length?0:3;

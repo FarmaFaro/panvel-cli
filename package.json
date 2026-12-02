@@ -11,6 +11,8 @@
     "cli.js",
     "index.js",
     "pickup.js",
+    "cart-api.js",
+    "cart-transaction.js",
     "geo.js",
     "directory.js",
     "data/stores.json",
@@ -27,6 +29,7 @@
   },
   "dependencies": {
     "drogasil-cli": "https://codeload.github.com/farmafaro/drogasil-cli/tar.gz/bad6ef785269abdece31f2afeff35a09bb292a60",
-    "playwright-core": "1.65.2"
+    "playwright-core": "1.65.2",
+    "proper-lockfile": "4.1.2"
   }
 }
