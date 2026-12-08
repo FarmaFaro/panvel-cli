@@ -1,8 +1,8 @@
 {
-  "retrievedAt": "2026-12-01T23:09:54.081Z",
+  "retrievedAt": "2026-12-08T18:33:36.454Z",
   "source": "https://www.panvel.com/panvel/nossas-lojas",
-  "total": 645,
-  "withCoordinates": 645,
+  "total": 647,
+  "withCoordinates": 647,
   "municipalities": [
     {
       "state": "PR",
@@ -227,7 +227,7 @@
     {
       "state": "RS",
       "city": "CAPAO DA CANOA",
-      "count": 6
+      "count": 7
     },
     {
       "state": "RS",
@@ -457,7 +457,7 @@
     {
       "state": "RS",
       "city": "RIO GRANDE",
-      "count": 12
+      "count": 13
     },
     {
       "state": "RS",
@@ -840,7 +840,7 @@
     {"subsidiaryId":56,"friendlyName":"PANVEL CARAZINHO","address":{"uf":"RS","city":"CARAZINHO","district":"CENTRO","streetType":"AV","streetName":"FLORES DA CUNHA","number":1421,"zipCode":"99500000","latitude":-28.2861776,"longitude":-52.7887074}},
     {"subsidiaryId":57,"friendlyName":"PANVEL JULIO X VISCONDE","address":{"uf":"RS","city":"CAXIAS DO SUL","district":"CENTRO","streetType":"AV","streetName":"JULIO DE CASTILHOS","number":1970,"zipCode":"95012484","latitude":-29.1679,"longitude":-51.1815}},
     {"subsidiaryId":58,"friendlyName":"PANVEL DA CATEDRAL","address":{"uf":"RS","city":"CRUZ ALTA","district":"CENTRO","streetType":"R","streetName":"DUQUE DE CAXIAS","number":645,"zipCode":"98005200","latitude":-28.6387378,"longitude":-53.6064186}},
-    {"subsidiaryId":59,"friendlyName":"PANVEL NACIONAL","address":{"uf":"RS","city":"CAPAO DA CANOA","district":"CENTRO","streetType":"AV","streetName":"PARAGUASSU","number":2696,"zipCode":"95555000","latitude":-29.764633,"longitude":-50.020843}},
+    {"subsidiaryId":59,"friendlyName":"PANVEL PROXIMO AO HOSPITAL","address":{"uf":"RS","city":"CAPAO DA CANOA","district":"CENTRO","streetType":"AV","streetName":"ARARIGBOIA","number":746,"zipCode":"95555000","latitude":-29.763715,"longitude":-50.023454}},
     {"subsidiaryId":60,"friendlyName":"PANVEL DA PRAÇA","address":{"uf":"RS","city":"IJUI","district":"CENTRO","streetType":"R","streetName":"QUINZE DE NOVEMBRO","number":386,"zipCode":"98700000","latitude":-28.3901,"longitude":-53.9146}},
     {"subsidiaryId":61,"friendlyName":"PANVEL BANCO DO BRASIL","address":{"uf":"RS","city":"SANT ANA DO LIVRAMENTO","district":"CENTRO","streetType":"R","streetName":"DOS ANDRADAS","number":485,"zipCode":"97573001","latitude":-30.8822,"longitude":-55.523}},
     {"subsidiaryId":62,"friendlyName":"PANVEL BRISOLLA","address":{"uf":"RS","city":"SANT ANA DO LIVRAMENTO","district":"CENTRO","streetType":"R","streetName":"DOS ANDRADAS","number":51,"zipCode":"97573001","latitude":-30.8792,"longitude":-55.5209}},
@@ -989,6 +989,7 @@
     {"subsidiaryId":360,"friendlyName":"PANVEL DA PRESIDENTE","address":{"uf":"RS","city":"URUGUAIANA","district":"CENTRO","streetType":"AV","streetName":"PRESIDENTE GETULIO VARGAS","number":3307,"zipCode":"97501653","latitude":-29.758189,"longitude":-57.0801598}},
     {"subsidiaryId":361,"friendlyName":"PANVEL CARLOS BARBOSA","address":{"uf":"RS","city":"CARLOS BARBOSA","district":"CENTRO","streetType":"R","streetName":"BUARQUE DE MACEDO","number":3957,"zipCode":"95185000","latitude":-29.2958737,"longitude":-51.5014965}},
     {"subsidiaryId":362,"friendlyName":"PANVEL ESTEIO","address":{"uf":"RS","city":"ESTEIO","district":"CENTRO","streetType":"AV","streetName":"PRESIDENTE VARGAS","number":2358,"zipCode":"93260075","latitude":-29.8516862,"longitude":-51.1768312}},
+    {"subsidiaryId":363,"friendlyName":"PANVEL SEPE","address":{"uf":"RS","city":"CAPAO DA CANOA","district":"CENTRO","streetType":"R","streetName":"SEPE","number":1931,"zipCode":"95555000","latitude":-29.759496,"longitude":-50.015529}},
     {"subsidiaryId":364,"friendlyName":"PANVEL DA AVENIDA INDO PARA CANELA","address":{"uf":"RS","city":"GRAMADO","district":"CENTRO","streetType":"AV","streetName":"DAS HORTENCIAS","number":3860,"zipCode":"95670000","latitude":-29.368144,"longitude":-50.860465}},
     {"subsidiaryId":365,"friendlyName":"PANVEL CANGUCU","address":{"uf":"RS","city":"CANGUCU","district":"CENTRO","streetType":"R","streetName":"GENERAL OSORIO","number":1099,"zipCode":"96600000","latitude":-31.3959958,"longitude":-52.6770246}},
     {"subsidiaryId":366,"friendlyName":"PANVEL DO CENTRO NA RUA DAS HORTENSIAS PARALELA A BORGES","address":{"uf":"RS","city":"GRAMADO","district":"CENTRO","streetType":"AV","streetName":"DAS HORTENCIAS","number":1929,"zipCode":"95670000","latitude":-29.3793323,"longitude":-50.8718549}},
@@ -1446,6 +1447,7 @@
     {"subsidiaryId":978,"friendlyName":"PANVEL DA ILDEFONSO","address":{"uf":"RS","city":"PORTO ALEGRE","district":"TRES FIGUEIRAS","streetType":"R","streetName":"ENGENHEIRO ILDEFONSO SIMOES LOPES","number":355,"zipCode":"91330180","latitude":-30.033891,"longitude":-51.176102}},
     {"subsidiaryId":980,"friendlyName":"PANVEL DO CENTRO","address":{"uf":"RS","city":"IJUI","district":"CENTRO","streetType":"R","streetName":"JOSE BONIFACIO","number":292,"zipCode":"98700097","latitude":-28.390094,"longitude":-53.913087}},
     {"subsidiaryId":982,"friendlyName":"ZAFFARI JARDIM BOTANICO","address":{"uf":"RS","city":"PORTO ALEGRE","district":"PETROPOLIS","streetType":"AV","streetName":"SENADOR TARSO DUTRA","number":580,"zipCode":"90690140","latitude":-30.0423057,"longitude":-51.1730552}},
+    {"subsidiaryId":985,"friendlyName":"PANVEL DO RIACHO","address":{"uf":"RS","city":"RIO GRANDE","district":"CASSINO","streetType":"AV","streetName":"NOVA ATLANTICA","number":2475,"zipCode":"96207250","latitude":-32.177389,"longitude":-52.150443}},
     {"subsidiaryId":997,"friendlyName":"PANVEL CALDEIRA","address":{"uf":"RS","city":"PORTO ALEGRE","district":"NAVEGANTES","streetType":"R","streetName":"FREDERICO MENTZ","number":1561,"zipCode":"90240111","latitude":-29.996088,"longitude":-51.2024397}}
   ]
 }
