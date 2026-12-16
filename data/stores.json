@@ -1,8 +1,8 @@
 {
-  "retrievedAt": "2026-12-08T18:33:36.454Z",
+  "retrievedAt": "2026-12-16T02:23:31.211Z",
   "source": "https://www.panvel.com/panvel/nossas-lojas",
-  "total": 647,
-  "withCoordinates": 647,
+  "total": 648,
+  "withCoordinates": 648,
   "municipalities": [
     {
       "state": "PR",
@@ -27,7 +27,7 @@
     {
       "state": "PR",
       "city": "CAMPO LARGO",
-      "count": 1
+      "count": 2
     },
     {
       "state": "PR",
@@ -37,7 +37,7 @@
     {
       "state": "PR",
       "city": "CASCAVEL",
-      "count": 3
+      "count": 4
     },
     {
       "state": "PR",
@@ -447,7 +447,7 @@
     {
       "state": "RS",
       "city": "PORTO ALEGRE",
-      "count": 121
+      "count": 120
     },
     {
       "state": "RS",
@@ -1216,6 +1216,8 @@
     {"subsidiaryId":634,"friendlyName":"PANVEL PRINCESA ISABEL X BRIGADEIRO FRANCO","address":{"uf":"PR","city":"CURITIBA","district":"AGUA VERDE","streetType":"R","streetName":"BRIGADEIRO FRANCO","number":928,"zipCode":"80250042","latitude":-25.4302195,"longitude":-49.2841313}},
     {"subsidiaryId":635,"friendlyName":"PANVEL JARDIM AMERICA","address":{"uf":"PR","city":"PONTA GROSSA","district":"ESTRELA","streetType":"R","streetName":"JOAQUIM DE PAULA XAVIER","number":432,"zipCode":"84050000","latitude":-25.1106578,"longitude":-50.1685218}},
     {"subsidiaryId":636,"friendlyName":"PANVEL MATINHOS","address":{"uf":"PR","city":"MATINHOS","district":"CENTRO","streetType":"R","streetName":"DA FONTE","number":160,"zipCode":"83260000","latitude":-25.815585,"longitude":-48.5340044}},
+    {"subsidiaryId":638,"friendlyName":"PANVEL CAMPO LARGO CENTRO","address":{"uf":"PR","city":"CAMPO LARGO","district":"CENTRO","streetType":"R","streetName":"CENTENARIO","number":2071,"zipCode":"83601000","latitude":-25.460573,"longitude":-49.5285134}},
+    {"subsidiaryId":639,"friendlyName":"PANVEL DA RECIFE","address":{"uf":"PR","city":"CASCAVEL","district":"CENTRO","streetType":"R","streetName":"RECIFE","number":883,"zipCode":"85810030","latitude":-24.951694,"longitude":-53.465767}},
     {"subsidiaryId":701,"friendlyName":"PANVEL CRISTOVAO x GASPAR MARTINS","address":{"uf":"RS","city":"PORTO ALEGRE","district":"FLORESTA","streetType":"AV","streetName":"CRISTOVAO COLOMBO","number":976,"zipCode":"90560001","latitude":-30.022691,"longitude":-51.2093031}},
     {"subsidiaryId":702,"friendlyName":"PANVEL ANITA GARIBALDI BOA VISTA","address":{"uf":"RS","city":"PORTO ALEGRE","district":"BOA VISTA","streetType":"R","streetName":"ANITA GARIBALDI","number":2099,"zipCode":"90480201","latitude":-30.022762,"longitude":-51.174796}},
     {"subsidiaryId":703,"friendlyName":"PANVEL CENTRO CACHOERINHA","address":{"uf":"RS","city":"CACHOEIRINHA","district":"VILA IMBUI","streetType":"AV","streetName":"GENERAL FLORES DA CUNHA","number":1233,"zipCode":"94910002","latitude":-29.9519418,"longitude":-51.1015443}},
@@ -1433,7 +1435,6 @@
     {"subsidiaryId":962,"friendlyName":"PANVEL CESTTO VIAMAO","address":{"uf":"RS","city":"VIAMAO","district":"VIAMOPOLIS","streetType":"ROD","streetName":"TAPIR ROCHA","number":4545,"zipCode":"94470000","latitude":-30.0945752,"longitude":-51.0788609}},
     {"subsidiaryId":963,"friendlyName":"PANVEL DA VENANCIO","address":{"uf":"RS","city":"SANTO ANGELO","district":"CENTRO","streetType":"AV","streetName":"VENANCIO AIRES","number":2021,"zipCode":"98803000","latitude":-28.2959853,"longitude":-54.2610435}},
     {"subsidiaryId":964,"friendlyName":"PANVEL ALPHAVILLE","address":{"uf":"RS","city":"GRAVATAI","district":"SAO VICENTE","streetType":"AV","streetName":"ITACOLOMI","number":2995,"zipCode":"94155222","latitude":-29.9199486,"longitude":-51.0179493}},
-    {"subsidiaryId":965,"friendlyName":"PANVEL GASPAR MARTINS X CRISTOVAO","address":{"uf":"RS","city":"PORTO ALEGRE","district":"FLORESTA","streetType":"R","streetName":"GASPAR MARTINS","number":572,"zipCode":"90220160","latitude":-30.022691,"longitude":-51.2093031}},
     {"subsidiaryId":966,"friendlyName":"PANVEL DO CHALÉ","address":{"uf":"RS","city":"GRAMADO","district":"CENTRO","streetType":"R","streetName":"SAO PEDRO","number":1070,"zipCode":"95670070","latitude":-29.3728852,"longitude":-50.8780665}},
     {"subsidiaryId":967,"friendlyName":"PANVEL RIO BRANCO","address":{"uf":"RS","city":"SAO LEOPOLDO","district":"RIO BRANCO","streetType":"AV","streetName":"FEITORIA","number":231,"zipCode":"93040331","latitude":-29.7702964,"longitude":-51.1327528}},
     {"subsidiaryId":968,"friendlyName":"PANVEL DA AV. SANTA RITA","address":{"uf":"RS","city":"NOVA SANTA RITA","district":"CENTRO","streetType":"R","streetName":"JUVENAL MACHADO","number":1,"zipCode":"92480000","latitude":-29.8564064,"longitude":-51.2741717}},
