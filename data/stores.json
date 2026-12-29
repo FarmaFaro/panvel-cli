@@ -1,5 +1,5 @@
 {
-  "retrievedAt": "2026-12-22T14:06:34.735Z",
+  "retrievedAt": "2026-12-29T15:04:58.870Z",
   "source": "https://www.panvel.com/panvel/nossas-lojas",
   "total": 652,
   "withCoordinates": 652,
@@ -447,7 +447,7 @@
     {
       "state": "RS",
       "city": "PORTO ALEGRE",
-      "count": 121
+      "count": 120
     },
     {
       "state": "RS",
@@ -792,7 +792,7 @@
     {
       "state": "SP",
       "city": "SAO PAULO",
-      "count": 15
+      "count": 16
     },
     {
       "state": "SP",
@@ -1219,7 +1219,6 @@
     {"subsidiaryId":638,"friendlyName":"PANVEL CAMPO LARGO CENTRO","address":{"uf":"PR","city":"CAMPO LARGO","district":"CENTRO","streetType":"R","streetName":"CENTENARIO","number":2071,"zipCode":"83601000","latitude":-25.460573,"longitude":-49.5285134}},
     {"subsidiaryId":639,"friendlyName":"PANVEL DA RECIFE","address":{"uf":"PR","city":"CASCAVEL","district":"CENTRO","streetType":"R","streetName":"RECIFE","number":883,"zipCode":"85810030","latitude":-24.951694,"longitude":-53.465767}},
     {"subsidiaryId":642,"friendlyName":"PANVEL DO SHOPPING CURITIBA","address":{"uf":"PR","city":"CURITIBA","district":"CENTRO","streetType":"R","streetName":"BRIGADEIRO FRANCO","number":2300,"zipCode":"80250030","latitude":-25.4409909,"longitude":-49.2774894}},
-    {"subsidiaryId":701,"friendlyName":"PANVEL CRISTOVAO x GASPAR MARTINS","address":{"uf":"RS","city":"PORTO ALEGRE","district":"FLORESTA","streetType":"AV","streetName":"CRISTOVAO COLOMBO","number":976,"zipCode":"90560001","latitude":-30.022691,"longitude":-51.2093031}},
     {"subsidiaryId":702,"friendlyName":"PANVEL ANITA GARIBALDI BOA VISTA","address":{"uf":"RS","city":"PORTO ALEGRE","district":"BOA VISTA","streetType":"R","streetName":"ANITA GARIBALDI","number":2099,"zipCode":"90480201","latitude":-30.022762,"longitude":-51.174796}},
     {"subsidiaryId":703,"friendlyName":"PANVEL CENTRO CACHOERINHA","address":{"uf":"RS","city":"CACHOEIRINHA","district":"VILA IMBUI","streetType":"AV","streetName":"GENERAL FLORES DA CUNHA","number":1233,"zipCode":"94910002","latitude":-29.9519418,"longitude":-51.1015443}},
     {"subsidiaryId":706,"friendlyName":"PANVEL SANTA ISABEL","address":{"uf":"RS","city":"VIAMAO","district":"SANTA ISABEL","streetType":"AV","streetName":"LIBERDADE","number":1553,"zipCode":"94480500","latitude":-30.067786,"longitude":-51.106667}},
@@ -1319,6 +1318,7 @@
     {"subsidiaryId":815,"friendlyName":"PANVEL EINSTEIN","address":{"uf":"SP","city":"SAO PAULO","district":"PINHEIROS","streetType":"R","streetName":"JOAO MOURA","number":740,"zipCode":"05412004","latitude":-23.5586091,"longitude":-46.6786073}},
     {"subsidiaryId":817,"friendlyName":"PANVEL PACAEMBU","address":{"uf":"SP","city":"SAO PAULO","district":"PACAEMBU","streetType":"AV","streetName":"PACAEMBU","number":1575,"zipCode":"01234001","latitude":-23.539645,"longitude":-46.663775}},
     {"subsidiaryId":818,"friendlyName":"PANVEL TATUAPE","address":{"uf":"SP","city":"SAO PAULO","district":"TATUAPE","streetType":"R","streetName":"MONTE SERRAT","number":1460,"zipCode":"03312001","latitude":-23.5504331,"longitude":-46.5599597}},
+    {"subsidiaryId":819,"friendlyName":"PANVEL SHOPPING PLAZA SUL","address":{"uf":"SP","city":"SAO PAULO","district":"BOSQUE DA SAUDE","streetType":"PCA","streetName":"LEONOR KAUPA, 100","number":100,"zipCode":"04151900","latitude":-23.619692,"longitude":-46.6267952}},
     {"subsidiaryId":820,"friendlyName":"PANVEL DA BORGES","address":{"uf":"RS","city":"SANTA MARIA","district":"NOSSA SENHORA DE FATIMA","streetType":"AV","streetName":"BORGES DE MEDEIROS","number":1955,"zipCode":"97015090","latitude":-29.6934465,"longitude":-53.8204724}},
     {"subsidiaryId":821,"friendlyName":"PANVEL PRÓXIMO AO ATACADÃO","address":{"uf":"RS","city":"ALVORADA","district":"BELA VISTA","streetType":"AV","streetName":"PRESIDENTE GETULIO VARGAS","number":321,"zipCode":"94810000","latitude":-30.0104826,"longitude":-51.0898587}},
     {"subsidiaryId":822,"friendlyName":"PANVEL HENRIQUE LAGE","address":{"uf":"SC","city":"CRICIUMA","district":"SANTA BARBARA","streetType":"R","streetName":"HENRIQUE LAGE","number":1190,"zipCode":"88804010","latitude":-28.6823304,"longitude":-49.3813751}},
